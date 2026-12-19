@@ -257,7 +257,7 @@ async function summon(name) {
     plaqueName.textContent = artist.name;
     plaqueFans.textContent = formatFans(artist.nb_fan);
     setEstablished(firstYear, firstYear ? `${artist.name}'s earliest release on Deezer is from ${firstYear}` : "Nobody knows quite when");
-    document.title = `${artist.name} \u00b7 Music Shrine Jukebox`;
+    document.title = `${artist.name} \u00b7 Music Shrine`;
     const url = new URL(location.href);
     url.searchParams.set("artist", artist.name);
     history.replaceState(null, "", url);

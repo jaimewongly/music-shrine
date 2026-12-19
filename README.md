@@ -1,19 +1,20 @@
-# Music Shrine (jukebox version)
+# Music Shrine
 
-> This `jukebox` branch is a retro 1950s jukebox take on the shrine, to compare with the
-> candle-lit version on `main`. Same data and songs, different cabinet.
+A goofy retro jukebox for any musician. Type an artist and the jukebox loads their records:
+their top songs become A1/B1 title strips, a record spins behind the glass with the album
+art as its label, the albums sit in a lit record rack, and you can drop dimes in the coin
+slot (the cabinet shakes, the bubbles speed up and the neon flickers on).
 
-A goofy, cozy little shrine for any musician. Type an artist and the shrine fills up:
-their album covers take turns in a fairy-lit frame, candles flicker on the shelf, a brass
-plaque shows their name, and their top songs play as 30-second previews.
-
-Live at **https://music-shrine.vercel.app/** (try `?artist=ABBA` on the end).
+Live at **https://music-shrine.vercel.app/** (try `?artist=Elvis%20Presley` on the end).
+The original candle-lit shrine is kept at **https://music-shrine.vercel.app/classic/**
+(its files live in `classic/`).
 
 ## How it works
 
 - Music data comes from the free [Deezer API](https://developers.deezer.com/api), which needs no key.
 - Browsers can't call Deezer directly, so `api/deezer.js` (a Vercel serverless function)
   fetches it for the page. It only allows artist search, artist, top tracks and albums.
+  If that helper can't reach Deezer, the page asks Deezer directly from the browser (JSONP).
 - `js/api.js` talks to that function, `js/player.js` plays the previews,
   and `js/main.js` runs the jukebox (title strips, spinning record, coin slot).
 
