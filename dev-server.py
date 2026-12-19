@@ -26,6 +26,11 @@ class ShrineHandler(http.server.SimpleHTTPRequestHandler):
             return self.proxy_deezer(urllib.parse.parse_qs(url.query))
         return super().do_GET()
 
+    def end_headers(self):
+        # Always serve the newest files while you're working on them.
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
     def proxy_deezer(self, query):
         path = query.get("path", [""])[0]
         if not ALLOWED_PATH.match(path):
