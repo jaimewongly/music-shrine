@@ -5,7 +5,8 @@ import { findArtist, getAlbums, getTopTracks } from "./api.js";
 import { drawFairyLights } from "./lights.js";
 import { HymnPlayer } from "./player.js";
 
-const SUGGESTIONS = ["ABBA", "Taylor Swift", "Dolly Parton", "Queen", "BTS", "Beyonc\u00e9"];
+const SUGGESTIONS = ["Elvis Presley", "The Beach Boys", "Slipknot", "Motionless in White", "Bill Evans", "Chet Baker"];
+const SHRINE_FOUNDED = 2025; // shown before anyone is summoned
 const COVER_SECONDS = 3.5; // how long each album cover stays in the frame
 const MAX_CANDLES = 12;
 const STARTING_CANDLES = 4;
@@ -19,6 +20,7 @@ const portraitLayers = [...document.querySelectorAll(".portrait-layer")];
 const portraitMessage = $("#portrait-message");
 const plaqueName = $("#plaque-name");
 const plaqueFans = $("#plaque-fans");
+const established = $("#established");
 const candleBtn = $("#candle-btn");
 const candleCount = $("#candle-count");
 const notice = $("#notice");
@@ -46,6 +48,12 @@ function formatFans(count) {
   if (!count) return "\u00a0";
   const short = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(count);
   return `${short} devoted fans`;
+}
+
+/** The little line above the title: "est. 1958 · open all hours". */
+function setEstablished(year, note) {
+  established.textContent = `est. ${year ?? "ages ago"} \u00b7 open all hours`;
+  established.title = note;
 }
 
 function setMessage(big, small) {
@@ -201,6 +209,7 @@ function showError(error, name) {
   clearFrame();
   offerings.hidden = true;
   plaqueName.textContent = "\u2026nobody yet";
+  setEstablished(SHRINE_FOUNDED, "When the shrine itself was built");
   plaqueFans.textContent = "\u00a0";
   candleBtn.disabled = true;
   drawUnlitCandles();
@@ -233,12 +242,13 @@ async function summon(name) {
   try {
     const artist = await findArtist(name);
     if (id !== searchId) return;
-    const [tracks, albums] = await Promise.all([getTopTracks(artist.id), getAlbums(artist.id)]);
+    const [tracks, { albums, firstYear }] = await Promise.all([getTopTracks(artist.id), getAlbums(artist.id)]);
     if (id !== searchId) return;
 
     setState("ready");
     plaqueName.textContent = artist.name;
     plaqueFans.textContent = formatFans(artist.nb_fan);
+    setEstablished(firstYear, firstYear ? `${artist.name}'s earliest release on Deezer is from ${firstYear}` : "Nobody knows quite when");
     document.title = `${artist.name} \u00b7 Music Shrine`;
     const url = new URL(location.href);
     url.searchParams.set("artist", artist.name);
