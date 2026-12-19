@@ -1,4 +1,6 @@
-// Talking to Deezer (through our /api/deezer go-between, see api/deezer.js).
+// Talking to Deezer. First through our /api/deezer go-between (see api/deezer.js);
+// if that fails (Deezer sometimes turns away Vercel's servers), the browser asks
+// Deezer directly using JSONP, the one way Deezer lets a web page call it itself.
 
 export class ShrineError extends Error {
   /** kind is "not-found" (no such artist) or "offline" (couldn't reach Deezer). */
@@ -8,19 +10,43 @@ export class ShrineError extends Error {
   }
 }
 
-async function deezer(path, params = {}) {
-  const query = new URLSearchParams({ path, ...params });
-  let response;
+const JSONP_TIMEOUT_MS = 8000;
+let jsonpCount = 0;
+
+/** Asks our go-between; resolves to Deezer's data, or null if anything went wrong. */
+async function viaGoBetween(path, params) {
   try {
-    response = await fetch(`/api/deezer?${query}`);
+    const response = await fetch(`/api/deezer?${new URLSearchParams({ path, ...params })}`);
+    const data = await response.json();
+    // Deezer reports its own problems inside the JSON, with a normal 200 status.
+    return response.ok && data && !data.error ? data : null;
   } catch {
-    throw new ShrineError("offline", "Couldn't reach the music library.");
+    return null;
   }
-  const data = await response.json().catch(() => null);
-  // Deezer reports its own problems inside the JSON, with a normal 200 status.
-  if (!response.ok || !data || data.error) {
-    throw new ShrineError("offline", "The music library sent back something odd.");
-  }
+}
+
+/** Asks Deezer straight from the browser with a <script> tag (JSONP). */
+function viaJsonp(path, params) {
+  return new Promise((resolve) => {
+    const callback = `deezerReply${++jsonpCount}`;
+    const script = document.createElement("script");
+    const finish = (data) => {
+      clearTimeout(timer);
+      delete window[callback];
+      script.remove();
+      resolve(data && !data.error ? data : null);
+    };
+    const timer = setTimeout(() => finish(null), JSONP_TIMEOUT_MS);
+    window[callback] = finish;
+    script.onerror = () => finish(null);
+    script.src = `https://api.deezer.com/${path}?${new URLSearchParams({ ...params, output: "jsonp", callback })}`;
+    document.head.append(script);
+  });
+}
+
+async function deezer(path, params = {}) {
+  const data = (await viaGoBetween(path, params)) ?? (await viaJsonp(path, params));
+  if (!data) throw new ShrineError("offline", "Couldn't reach the music library.");
   return data;
 }
 
