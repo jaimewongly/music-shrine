@@ -2,23 +2,129 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Music Shrine</title>
+    <meta name="description" content="Build a cozy little shrine to any musician: album covers, fairy lights, candles and song previews." />
+    <meta name="theme-color" content="#140d0a" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito:wght@400;600;800&display=swap"
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <header></header>
-    <main>
-      <div class="light-overlay"></div>
-      <div class="search-bar">
-        <input type="text" id="artist-input" placeholder="Find an artist..." />
-        <button id="search-btn" onclick="submitArtist()">Go!</button>
+    <div class="bokeh" aria-hidden="true"></div>
+
+    <header class="masthead">
+      <p class="eyebrow">est. 2025 &middot; open all hours</p>
+      <h1>Music Shrine</h1>
+      <p class="tagline">Pick an artist. Light a candle. Worship responsibly.</p>
+
+      <form class="summon" id="summon-form" role="search">
+        <label class="visually-hidden" for="artist-input">Artist name</label>
+        <input
+          id="artist-input"
+          name="artist"
+          type="search"
+          placeholder="Who shall we worship today?"
+          autocomplete="off"
+          enterkeyhint="go"
+          required
+        />
+        <button type="submit" id="summon-btn">Summon</button>
+      </form>
+      <div class="suggestions" id="suggestions">
+        <span>Try:</span>
       </div>
-      <div id="album-placeholder"></div>
+    </header>
+
+    <main>
+      <!-- The shrine itself: framed portrait, fairy lights, candles, nameplate. -->
+      <section class="shrine" id="shrine" data-state="empty" aria-label="The shrine">
+        <div class="frame-wrap">
+          <div class="frame">
+            <div class="frame-mat">
+              <div class="portrait" id="portrait">
+                <img class="portrait-layer" alt="" />
+                <img class="portrait-layer" alt="" />
+                <div class="portrait-message" id="portrait-message" aria-live="polite">
+                  <p class="big">?</p>
+                  <p>This shrine is awaiting a deity.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <svg class="fairy-lights" id="fairy-lights" viewBox="0 0 100 100" aria-hidden="true"></svg>
+        </div>
+
+        <div class="altar">
+          <div class="candles" id="candles-left" aria-hidden="true"></div>
+          <div class="plaque">
+            <p class="plaque-small">In loving devotion to</p>
+            <p class="plaque-name" id="plaque-name">&hellip;someone</p>
+            <p class="plaque-small" id="plaque-fans">&nbsp;</p>
+          </div>
+          <div class="candles" id="candles-right" aria-hidden="true"></div>
+        </div>
+        <div class="shelf" aria-hidden="true"></div>
+
+        <div class="altar-actions">
+          <button type="button" class="soft-btn" id="candle-btn" disabled>Light a candle</button>
+          <p class="candle-count" id="candle-count" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- Errors appear here (artist not found, can't reach Deezer). -->
+      <section class="notice" id="notice" role="alert" hidden>
+        <p class="notice-title" id="notice-title"></p>
+        <p id="notice-text"></p>
+        <button type="button" class="soft-btn" id="retry-btn" hidden>Try again</button>
+      </section>
+
+      <div class="offerings" id="offerings" hidden>
+        <section class="card hymns">
+          <h2>Sacred Hymns <span>their top songs</span></h2>
+          <ol class="tracklist" id="tracklist"></ol>
+        </section>
+
+        <section class="card relics">
+          <h2>Holy Relics <span>the albums</span></h2>
+          <ul class="relic-grid" id="relic-grid"></ul>
+        </section>
+      </div>
     </main>
-    <script src="script.js"></script>
+
+    <!-- Now-playing bar: shows up once a song preview starts. -->
+    <div class="now-playing" id="now-playing" hidden>
+      <img id="np-cover" alt="" />
+      <div class="np-text">
+        <p class="np-title" id="np-title"></p>
+        <p class="np-sub" id="np-sub"></p>
+        <div class="np-progress"><span id="np-progress"></span></div>
+      </div>
+      <button type="button" class="np-btn" id="np-prev" aria-label="Previous song">
+        <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z" /></svg>
+      </button>
+      <button type="button" class="np-btn np-main" id="np-toggle" aria-label="Pause">
+        <svg class="icon-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+        <svg class="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+      </button>
+      <button type="button" class="np-btn" id="np-next" aria-label="Next song">
+        <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z" /></svg>
+      </button>
+    </div>
+
     <footer>
-      <p></p>
+      <p>
+        A goofy little shrine by
+        <a href="https://github.com/jaimewongly">Jaime</a>, made while learning to use APIs.
+      </p>
+      <p>Music, covers and 30-second previews from <a href="https://www.deezer.com/">Deezer</a>.</p>
     </footer>
+
+    <script type="module" src="js/main.js"></script>
   </body>
 </html>
